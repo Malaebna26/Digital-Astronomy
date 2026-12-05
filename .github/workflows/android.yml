@@ -18,8 +18,14 @@ jobs:
 
       - name: Install Android platform and build tools
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "Installed platforms:"; ls "$SDK/platforms" || true
+          echo "Installed build-tools:"; ls "$SDK/build-tools" || true
+          SDKMANAGER="$(find "$SDK/cmdline-tools" -path '*bin/sdkmanager' 2>/dev/null | head -1)"
+          if [ -n "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --licenses > /dev/null || true
+            "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
+          fi
 
       - uses: gradle/actions/setup-gradle@v4
         with:
