@@ -1,0 +1,11 @@
+# Android build outputs and local settings
+android/build/
+android/app/build/
+android/.gradle/
+android/.idea/
+android/local.properties
+*.iml
+
+# Keystores must never be committed
+*.jks
+*.keystore
