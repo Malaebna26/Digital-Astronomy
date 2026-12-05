@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>المختبر الفلكي الرقمي</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--ink:#18212b;--muted:#65717e;--line:#dce2e8;--accent:#175c91}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif;line-height:1.65}
+header{background:#123b5a;color:white;padding:22px 16px}header h1{margin:0 0 6px;font-size:24px}header p{margin:0;color:#e1edf5}
+main{max-width:1000px;margin:18px auto;padding:0 12px}.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:14px 0;box-shadow:0 2px 8px #132b3d0b}
+h2{font-size:19px;margin:0 0 12px;color:#123b5a}h3{font-size:16px;margin:12px 0 6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+label{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+input,select,button{font:inherit}input,select{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:white;color:var(--ink)}
+button{border:0;border-radius:8px;padding:11px 16px;background:var(--accent);color:white;cursor:pointer;margin-top:12px}
+button.secondary{background:#526575} .note{font-size:13px;color:var(--muted)}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.metric{background:#f7fafc;border:1px solid var(--line);border-radius:9px;padding:10px}
+.metric strong{display:block;font-size:19px;color:#123b5a}
+table{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:8px;text-align:center}th{background:#f0f4f7}
+.scroll{overflow-x:auto}.warning{border-right:4px solid #b7791f;background:#fffaf0;padding:10px;border-radius:6px;font-size:13px}
+.ok{color:#17643b}.footer{font-size:12px;color:var(--muted);text-align:center;padding:20px}
+@media(max-width:500px){header h1{font-size:20px}.panel{padding:12px}}
+</style>
+</head>
+<body>
+<header>
+<h1>المختبر الفلكي الرقمي</h1>
+<p>أداة أولية لدراسة الشمس والقمر ومواقيت الصلاة والقبلة — تعمل دون إنترنت بعد حفظ الملف.</p>
+<p><a href="amazigh_calendar.html" style="color:#fff">← تقويم الفترات المحلية</a></p>
+</header>
+<main>
+<section class="panel">
+<h2>1. إعدادات الموقع والتاريخ</h2>
+<div class="grid">
+<div><label for="date">التاريخ</label><input id="date" type="date"></div>
+<div><label for="lat">خط العرض (شمال موجب)</label><input id="lat" type="number" step="0.0001" value="35.7058"></div>
+<div><label for="lon">خط الطول (شرق موجب)</label><input id="lon" type="number" step="0.0001" value="4.5419"></div>
+<div><label for="tz">فرق التوقيت عن UTC بالساعات</label><input id="tz" type="number" step="0.5" value="1"></div>
+<div><label for="fajr">زاوية الفجر تحت الأفق</label><input id="fajr" type="number" step="0.1" value="18"></div>
+<div><label for="isha">زاوية العشاء تحت الأفق</label><input id="isha" type="number" step="0.1" value="17"></div>
+<div><label for="asr">معيار ظل العصر</label><select id="asr"><option value="1">1 — الظل المثل (المعيار المالكي/الشافعي)</option><option value="2">2 — الظل المثلين (المعيار الحنفي)</option></select></div>
+</div>
+<button id="calc">احسب النتائج</button>
+<button class="secondary" id="csv">تنزيل جدول الشمس CSV</button>
+<p class="note">القيم الافتراضية تقريبية لمدينة المسيلة. يمكنك تغيير الإحداثيات والتاريخ وطريقة الحساب.</p>
+</section>
+
+<section class="panel">
+<h2>2. النتائج الفلكية ومواقيت الصلاة التقريبية</h2>
+<div class="metrics" id="metrics"></div>
+<div class="scroll"><table><thead><tr><th>الحدث</th><th>الوقت المحلي التقريبي</th><th>الملاحظة</th></tr></thead><tbody id="prayers"></tbody></table></div>
+<p class="warning">هذه أداة تعليمية بحثية وليست بديلاً عن رزنامة وزارة الشؤون الدينية أو الأذان المحلي. قد تختلف النتائج بسبب طريقة الحساب، الارتفاع، التضاريس، والانكسار الجوي. أوقات الفجر والعشاء خصوصاً تتأثر بزاوية الحساب.</p>
+</section>
+
+<section class="panel">
+<h2>3. حركة الشمس خلال اليوم</h2>
+<p class="note">الارتفاع موجب عندما تكون الشمس فوق الأفق، وسالب عندما تكون تحته. السمت يبدأ من الشمال ويدور باتجاه الشرق.</p>
+<div class="scroll"><table><thead><tr><th>الوقت المحلي</th><th>ارتفاع الشمس</th><th>سمت الشمس</th></tr></thead><tbody id="sunTable"></tbody></table></div>
+</section>
+
+<section class="panel">
+<h2>4. اتجاه القبلة</h2>
+<div class="metrics" id="qibla"></div>
+<p class="note">الاتجاه محسوب من الشمال الجغرافي باتجاه عقارب الساعة، وليس من الشمال المغناطيسي للبوصلة.</p>
+</section>
+
+<section class="panel">
+<h2>5. دورة القمر والسنة القمرية</h2>
+<div class="metrics" id="moon"></div>
+<p class="note">عمر القمر وطورُه تقديران مبسطان اعتماداً على متوسط الشهر الاقتراني؛ لا يستخدمان لإثبات دخول الشهر الهجري أو رؤية الهلال.</p>
+</section>
+
+<section class="panel">
+<h2>6. سجل البحث</h2>
+<p>دوّن الملاحظات التي تريد اختبارها، ثم احفظها مع التاريخ والنتائج.</p>
+<textarea id="notes" rows="4" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:8px" placeholder="مثال: أريد مقارنة طول النهار بين الانقلاب الشتوي والصيفي..."></textarea>
+<button id="save">حفظ سجل التجربة على هذا الجهاز</button>
+<button class="secondary" id="showSaved">عرض السجل المحفوظ</button>
+<div id="saved" class="note"></div>
+</section>
+<div class="footer">نسخة أولية تعليمية — الحسابات فلكية تقريبية، والنتائج قابلة للمراجعة والتحسين.</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const rad=x=>x*Math.PI/180, deg=x=>x*180/Math.PI;
+function norm(x){return ((x%360)+360)%360}
+function dayOfYear(d){let a=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()));let b=new Date(Date.UTC(d.getUTCFullYear(),0,0));return Math.floor((a-b)/86400000)}
+function solarParams(date){
+ const N=dayOfYear(date), hour=12;
+ const gamma=2*Math.PI/365*(N-1+(hour-12)/24);
+ const eq=229.18*(0.000075+0.001868*Math.cos(gamma)-0.032077*Math.sin(gamma)-0.014615*Math.cos(2*gamma)-0.040849*Math.sin(2*gamma));
+ const dec=0.006918-0.399912*Math.cos(gamma)+0.070257*Math.sin(gamma)-0.006758*Math.cos(2*gamma)+0.000907*Math.sin(2*gamma)-0.002697*Math.cos(3*gamma)+0.00148*Math.sin(3*gamma);
+ return {eq,dec:deg(dec)};
+}
+function solarAt(date,localHour,lat,lon,tz){
+ const p=solarParams(date);
+ const utc=localHour-tz;
+ const minutes=utc*60+ p.eq + 4*lon;
+ const H=rad(minutes/4-180);
+ const phi=rad(lat), d=rad(p.dec);
+ const sinAlt=Math.sin(phi)*Math.sin(d)+Math.cos(phi)*Math.cos(d)*Math.cos(H);
+ const alt=deg(Math.asin(Math.max(-1,Math.min(1,sinAlt))));
+ const az=norm(deg(Math.atan2(Math.sin(H),Math.cos(H)*Math.sin(phi)-Math.tan(d)*Math.cos(phi)))+180);
+ return {alt,az};
+}
+function hourAngleForAlt(alt,lat,dec){
+ const x=(Math.sin(rad(alt))-Math.sin(rad(lat))*Math.sin(rad(dec)))/(Math.cos(rad(lat))*Math.cos(rad(dec)));
+ if(x < -1 || x > 1) return null;
+ return deg(Math.acos(x));
+}
+function fmt(mins){
+ if(mins===null || !isFinite(mins)) return "غير متاح";
+ mins=((mins%1440)+1440)%1440;
+ let h=Math.floor(mins/60),m=Math.round(mins%60); if(m===60){h=(h+1)%24;m=0}
+ return String(h).padStart(2,'0')+":"+String(m).padStart(2,'0');
+}
+function bearing(lat1,lon1,lat2,lon2){
+ const p1=rad(lat1),p2=rad(lat2),dl=rad(lon2-lon1);
+ return norm(deg(Math.atan2(Math.sin(dl)*Math.cos(p2),Math.cos(p1)*Math.sin(p2)-Math.sin(p1)*Math.cos(p2)*Math.cos(dl))));
+}
+function run(){
+ const dateStr=$('date').value;
+ if(!dateStr){alert('اختر التاريخ أولاً');return}
+ const [Y,M,D]=dateStr.split('-').map(Number), date=new Date(Date.UTC(Y,M-1,D));
+ const lat=+$('lat').value,lon=+$('lon').value,tz=+$('tz').value;
+ const fa=+$('fajr').value,ia=+$('isha').value,asr=+$('asr').value;
+ if(!isFinite(lat)||Math.abs(lat)>90||!isFinite(lon)||Math.abs(lon)>180){alert('تحقق من الإحداثيات');return}
+ const p=solarParams(date), dec=p.dec;
+ const noon=720-4*lon-p.eq+tz*60;
+ const haRise=hourAngleForAlt(-0.833,lat,dec);
+ const sunrise=haRise===null?null:noon-4*haRise, sunset=haRise===null?null:noon+4*haRise;
+ const hF=hourAngleForAlt(-fa,lat,dec),hI=hourAngleForAlt(-ia,lat,dec);
+ const fajr=hF===null?null:noon-4*hF, isha=hI===null?null:noon+4*hI;
+ const shadow=asr+Math.tan(Math.abs(rad(lat-dec)));
+ const asrAlt=deg(Math.atan(1/shadow));
+ const hA=hourAngleForAlt(asrAlt,lat,dec),asrTime=hA===null?null:noon+4*hA;
+ const rows=[
+ ['الفجر',fajr,'عند زاوية '+fa+'° تحت الأفق'],
+ ['الشروق',sunrise,'مركز الشمس عند ارتفاع ظاهري -0.833°'],
+ ['الظهر',noon+2,'بعد الزوال الشمسي بدقيقتين تقريباً'],
+ ['العصر',asrTime,'معيار ظل الجسم × '+asr],
+ ['المغرب',sunset,'غروب الشمس الحسابي'],
+ ['العشاء',isha,'عند زاوية '+ia+'° تحت الأفق']
+ ];
+ $('prayers').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td><b>${fmt(r[1])}</b></td><td>${r[2]}</td></tr>`).join('');
+ const dayLen=(sunrise!==null&&sunset!==null)?sunset-sunrise:null;
+ $('metrics').innerHTML=[
+ ['ميل الشمس',dec.toFixed(2)+'°'],['الزوال الشمسي',fmt(noon)],['طول النهار',dayLen===null?'غير متاح':(Math.floor(dayLen/60)+' س '+Math.round(dayLen%60)+' د')],['أعلى ارتفاع تقريبي', (90-Math.abs(lat-dec)).toFixed(2)+'°']
+ ].map(x=>`<div class="metric"><span>${x[0]}</span><strong>${x[1]}</strong></div>`).join('');
+ const arr=[]; for(let hr=0;hr<24;hr++){const s=solarAt(date,hr,lat,lon,tz);arr.push({hr,alt:s.alt,az:s.az})}
+ $('sunTable').innerHTML=arr.map(x=>`<tr><td>${String(x.hr).padStart(2,'0')}:00</td><td>${x.alt.toFixed(2)}°</td><td>${x.az.toFixed(2)}°</td></tr>`).join('');
+ const qb=bearing(lat,lon,21.4225,39.8262);
+ $('qibla').innerHTML=[['اتجاه القبلة من الشمال',qb.toFixed(2)+'°'],['الموقع المستخدم',lat.toFixed(4)+'°, '+lon.toFixed(4)+'°']].map(x=>`<div class="metric"><span>${x[0]}</span><strong>${x[1]}</strong></div>`).join('');
+ const epoch=Date.UTC(2000,0,6,18,14), days=(date.getTime()-epoch)/86400000;
+ const syn=29.530588853, age=((days%syn)+syn)%syn, illumination=(1-Math.cos(2*Math.PI*age/syn))/2*100;
+ let phase=age<1.85?'قريب من المحاق':age<7.38?'هلال متزايد':age<9.23?'التربيع الأول تقريباً':age<14.77?'أحدب متزايد':age<16.62?'قريب من البدر':age<22.15?'أحدب متناقص':age<24.0?'التربيع الأخير تقريباً':'هلال متناقص';
+ $('moon').innerHTML=[['عمر القمر التقريبي',age.toFixed(2)+' يوم'],['الإضاءة التقريبية',illumination.toFixed(1)+'%'],['الطور التقريبي',phase],['السنة القمرية المتوسطة','354.37 يوم']].map(x=>`<div class="metric"><span>${x[0]}</span><strong>${x[1]}</strong></div>`).join('');
+ window.lastRows=arr.map(x=>[dateStr,fmt(x.hr*60),x.alt.toFixed(3),x.az.toFixed(3)]);
+}
+$('calc').addEventListener('click',run);
+$('csv').addEventListener('click',()=>{
+ if(!window.lastRows){run();if(!window.lastRows)return}
+ const csv='التاريخ,الوقت المحلي,ارتفاع الشمس بالدرجات,سمت الشمس بالدرجات\n'+window.lastRows.map(r=>r.join(',')).join('\n');
+ const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'});
+  if(window.AndroidBridge&&typeof window.AndroidBridge.saveFile==='function'){
+   const fr=new FileReader();fr.onload=()=>{const s=String(fr.result);window.AndroidBridge.saveFile('جدول_حركة_الشمس.csv','text/csv',s.slice(s.indexOf(',')+1))};fr.readAsDataURL(blob);return;
+  }
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='جدول_حركة_الشمس.csv';a.click();URL.revokeObjectURL(a.href);
+});
+$('save').addEventListener('click',()=>{
+ const item={date:$('date').value,lat:$('lat').value,lon:$('lon').value,notes:$('notes').value,created:new Date().toLocaleString('ar-DZ')};
+ const arr=JSON.parse(localStorage.getItem('astroResearchLog')||'[]');arr.push(item);localStorage.setItem('astroResearchLog',JSON.stringify(arr));
+ $('saved').textContent='تم حفظ الملاحظة على هذا الجهاز.';
+});
+$('showSaved').addEventListener('click',()=>{
+ const arr=JSON.parse(localStorage.getItem('astroResearchLog')||'[]');
+ $('saved').innerHTML=arr.length?arr.map((x,i)=>`<p><b>${i+1}. ${x.date}</b> — ${x.lat}, ${x.lon}<br>${x.notes||'دون ملاحظة'} <small>(${x.created})</small></p>`).join(''):'لا توجد سجلات محفوظة بعد.';
+});
+$('date').value=new Date().toISOString().slice(0,10);
+run();
+</script>
+</body></html>
