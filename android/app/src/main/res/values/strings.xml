@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">تقويم الفترات</string>
+    <string name="save_failed">تعذّر حفظ الملف.</string>
+    <string name="saved_fmt">تم حفظ الملف في مجلد التنزيلات: %1$s</string>
+</resources>

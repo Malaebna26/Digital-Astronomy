@@ -38,10 +38,17 @@ function makeEnv(opts = {}) {
   };
   class FileReader {
     readAsText(file) { setTimeout(() => { this.result = file.content; this.onload(); }, 0); }
+    readAsDataURL(b) {
+      setTimeout(() => {
+        this.result = "data:" + b.type + ";base64," + Buffer.from(b.parts.join("")).toString("base64");
+        this.onload();
+      }, 0);
+    }
   }
   const sandbox = {
     document: doc, localStorage,
-    Blob: class { constructor(parts, o) { this.text = () => Promise.resolve(parts.join("")); this.type = o.type; blobs.push(this); } },
+    Blob: class { constructor(parts, o) { this.parts = parts; this.text = () => Promise.resolve(parts.join("")); this.type = o.type; blobs.push(this); } },
+    window: opts.window || {},
     URL: { createObjectURL() { return "blob:x"; }, revokeObjectURL() {} },
     FileReader,
     confirm: opts.confirm || (() => true),
@@ -317,6 +324,29 @@ test("الحفظ يبقى بعد إعادة تحميل السكربت (localStor
   const env2 = makeEnv({ store: env1.store });
   assert.ok(env2.el("recBody").innerHTML.includes("دائم"));
   assert.ok(env2.el("recBody").innerHTML.includes("<td>5</td>"));
+});
+
+test("جسر أندرويد: CSV يُرسل بترميز Base64 مع BOM سليم", async () => {
+  const calls = [];
+  const win = { AndroidBridge: { saveFile: (name, mime, b64) => calls.push({ name, mime, b64 }) } };
+  const env = makeEnv({ window: win });
+  setForm(env, "جسر", "", "2026-01-01", "2026-01-03");
+  env.el("btnCsv").fire("click");
+  await new Promise(r => setTimeout(r, 10));
+  assert.strictEqual(calls.length, 1);
+  assert.strictEqual(calls[0].name, "fatarat.csv");
+  assert.strictEqual(calls[0].mime, "text/csv;charset=utf-8");
+  const bytes = Buffer.from(calls[0].b64, "base64");
+  assert.deepStrictEqual([...bytes.slice(0, 3)], [0xEF, 0xBB, 0xBF], "BOM يجب أن يبقى");
+  assert.ok(bytes.slice(3).toString("utf8").includes('"جسر"'));
+});
+
+test("جسر أندرويد غير موجود: المتصفح يستخدم المسار العادي", async () => {
+  const env = makeEnv({ window: {} });
+  setForm(env, "متصفح", "", "2026-01-01", "2026-01-02");
+  env.el("btnJson").fire("click");
+  assert.strictEqual(env.blobs.length >= 1, true);
+  assert.strictEqual(env.errors.length, 0);
 });
 
 let failed = 0;

@@ -348,6 +348,21 @@ function exportJSON(){
 }
 
 function download(blob, filename){
+  /* تطبيق أندرويد (WebView): يُرسل الملف إلى الجسر بترميز Base64 حتى لا يضيع BOM */
+  if (window.AndroidBridge && typeof window.AndroidBridge.saveFile === "function") {
+    var fr = new FileReader();
+    fr.onload = function(){
+      var s = String(fr.result);
+      try {
+        window.AndroidBridge.saveFile(filename, blob.type || "application/octet-stream", s.slice(s.indexOf(",") + 1));
+      } catch (e) {
+        setMsg("ioMsg", "تعذّر حفظ الملف.", false);
+      }
+    };
+    fr.onerror = function(){ setMsg("ioMsg", "تعذّرت قراءة الملف للحفظ.", false); };
+    fr.readAsDataURL(blob);
+    return;
+  }
   var url = URL.createObjectURL(blob);
   var a = document.createElement("a");
   a.href = url;

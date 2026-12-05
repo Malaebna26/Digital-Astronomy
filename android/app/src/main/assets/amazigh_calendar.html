@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تقويم الفترات المحلية - أداة مقارنة</title>
+<style>
+:root{--bg:#f7f5ef;--card:#fff;--ink:#222;--muted:#5f5a4e;--line:#d9d4c7;--accent:#8a5a14;--warn:#8a1c1c;--warnbg:#fde9e7}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Noto Sans Arabic","Noto Sans","Segoe UI",Tahoma,"DejaVu Sans",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.75}
+main{max-width:980px;margin:0 auto;padding:16px}
+h1{font-size:1.5rem;margin:8px 0}
+h2{font-size:1.15rem;border-bottom:2px solid var(--line);padding-bottom:4px;margin-top:0}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:16px 0}
+.warn{background:var(--warnbg);color:var(--warn);border:1px solid var(--warn);border-radius:8px;padding:10px 14px;font-weight:600}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.kpi{border:1px solid var(--line);border-radius:8px;padding:10px}
+.kpi b{display:block;font-size:1.25rem;color:var(--accent);direction:ltr;text-align:start}
+.kpi small{color:var(--muted)}
+label{display:block;font-size:.9rem;color:var(--muted);margin-top:6px}
+input,select,button{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);width:100%}
+button{width:auto;cursor:pointer;background:var(--accent);color:#fff;border-color:var(--accent);margin:4px 2px}
+button.sec{background:#fff;color:var(--accent)}
+button.danger{background:var(--warn);border-color:var(--warn)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+.row>div{flex:1;min-width:150px}
+.bar{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
+table{width:100%;border-collapse:collapse;font-size:.95rem}
+th,td{border-bottom:1px solid var(--line);padding:6px;text-align:start;vertical-align:top}
+.tbl-wrap{overflow-x:auto}
+.note{font-size:.88rem;color:var(--muted)}
+.err{color:var(--warn);font-weight:600;min-height:1.4em;margin:6px 0 0}
+.ok{color:#2d6a2d;font-weight:600;min-height:1.4em;margin:6px 0 0}
+.ltr{direction:ltr;unicode-bidi:isolate;display:inline-block}
+.out{margin-top:8px;padding:8px 10px;background:#faf8f2;border-radius:6px}
+.out p{margin:4px 0}
+</style>
+</head>
+<body>
+<main>
+
+<h1>تقويم الفترات المحلية — أداة مقارنة</h1>
+
+<div class="warn" role="alert">
+تنبيه: هذه الأداة ليست تقويماً رسمياً. التواريخ والفترات يُدخلها المستخدم من مصدر موثوق، ولا تُحسب الفصول أو الأشهر تلقائياً.
+</div>
+
+<!-- 1. لوحة المؤشرات -->
+<section>
+<h2>1. الثوابت والمؤشرات</h2>
+<div class="grid">
+  <div class="kpi"><small>السنة الشمسية (يوم)</small><b id="kSolar">-</b></div>
+  <div class="kpi"><small>12 شهراً قمرياً (يوم)</small><b id="kLunar">-</b></div>
+  <div class="kpi"><small>الفرق السنوي (يوم)</small><b id="kDiff">-</b></div>
+  <div class="kpi"><small>الشهر الاقتراني المتوسط (يوم)</small><b id="kSyn">-</b></div>
+</div>
+<p class="note">
+الفرق السنوي = السنة الشمسية − 12 شهراً قمرياً، ويُحسب تلقائياً. الشهر الاقتراني المستخدم هنا متوسط فلكي عام، وأي قيمة أخرى يجب توثيقها في قائمة المصادر أدناه.
+</p>
+</section>
+
+<!-- 2. سجل الفترات -->
+<section>
+<h2>2. سجل الفترات</h2>
+<div class="row">
+  <div><label for="rName">الاسم</label><input id="rName" type="text" maxlength="120"></div>
+  <div><label for="rChapter">الفصل (اختياري)</label><input id="rChapter" type="text" list="chapterList" maxlength="80" placeholder="اختر من المصادر أو اكتب"></div>
+  <div><label for="rStart">تاريخ البداية</label><input id="rStart" type="date"></div>
+  <div><label for="rEnd">تاريخ النهاية</label><input id="rEnd" type="date"></div>
+</div>
+<div class="bar"><button id="btnAdd">إضافة الفترة</button></div>
+<div id="recErr" class="err" role="status"></div>
+<p class="note">
+<b>طريقة حساب الأيام في السجل:</b> عدد الأيام = (تاريخ النهاية − تاريخ البداية) + 1، أي أن يوم البداية ويوم النهاية يُحتسبان معاً. ونفس الصيغة تُستخدم في حاسبة الفرق بين تاريخين (القسم 4).
+</p>
+
+<div class="tbl-wrap">
+<table>
+  <thead><tr>
+    <th>الاسم</th><th>الفصل</th><th>البداية</th><th>النهاية</th><th>الأيام (شامل +1)</th><th>حذف</th>
+  </tr></thead>
+  <tbody id="recBody"></tbody>
+</table>
+</div>
+<p id="recEmpty" class="note"></p>
+
+<div class="bar">
+  <button class="sec" id="btnCsv">تصدير CSV</button>
+  <button class="sec" id="btnJson">تصدير JSON (نسخة احتياطية)</button>
+  <input id="fileJson" type="file" accept="application/json,.json" style="width:auto;display:inline-block">
+  <button class="danger" id="btnClear">حذف كل السجل</button>
+</div>
+<div id="ioMsg" class="ok" role="status"></div>
+</section>
+
+<!-- 3. المصادر والقوائم القابلة للتعديل -->
+<section>
+<h2>3. الفصول والأشهر والمصادر</h2>
+<p class="note">
+الأسماء هنا فارغة افتراضياً ولا تُفترض من الأداة. أضف كل اسم مع مصدره. اكتب كل اسم بصيغة واحدة ثابتة في كل السجل. لا يُربط أي فصل بفصل ميلادي بشكل ثابت.
+</p>
+<div class="tbl-wrap">
+<table>
+  <thead><tr><th>النوع</th><th>الاسم</th><th>المصدر</th><th>حذف</th></tr></thead>
+  <tbody id="srcBody"></tbody>
+</table>
+</div>
+<div class="bar"><button class="sec" id="btnAddSrc">إضافة عنصر</button></div>
+<datalist id="chapterList"></datalist>
+</section>
+
+<!-- 4. حاسبة الفرق بين تاريخين -->
+<section>
+<h2>4. حاسبة الفرق بين تاريخين</h2>
+<div class="row">
+  <div><label for="dA">من</label><input id="dA" type="date"></div>
+  <div><label for="dB">إلى</label><input id="dB" type="date"></div>
+  <div><button id="btnDiff">احسب</button></div>
+</div>
+<div id="dtErr" class="err" role="status"></div>
+<div id="dtOut" class="out" style="display:none"></div>
+</section>
+
+<!-- 5. حاسبة المقارنة السنوية -->
+<section>
+<h2>5. حاسبة المقارنة (شمسي / قمري)</h2>
+<div class="row">
+  <div><label for="cYears">عدد السنوات</label><input id="cYears" type="number" min="0" max="100000" step="1" value="1"></div>
+  <div><button id="btnCmp">احسب</button></div>
+</div>
+<div id="cmpErr" class="err" role="status"></div>
+<div id="cmpOut" class="out" style="display:none"></div>
+</section>
+
+<!-- 6. ملاحظات التوثيق -->
+<section>
+<h2>6. التوثيق والحدود</h2>
+<ul class="note">
+  <li>الأداة أداة حسابية مساعدة، لا تصدر تواريخاً رسمية ولا تحدد بدايات الفصول أو الأشهر.</li>
+  <li>الثوابت الفلكية المعروضة قيم تقريبية متوسطة. وعند الاستشهاد بها يُذكر مصدرها في قائمة المصادر (القسم 3).</li>
+  <li>الحفظ يتم على هذا الجهاز فقط عبر localStorage، ويُستحسن تصدير نسخة JSON احتياطية بشكل دوري.</li>
+</ul>
+</section>
+
+</main>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------- الثوابت ---------- */
+var SOLAR_YEAR = 365.2422;
+var LUNAR_YEAR = 354.36708;      // 12 شهراً قمرياً
+var SYNODIC    = 29.530588;      // متوسط الشهر الاقتراني (يُوثَّق في القسم 3)
+var DIFF       = SOLAR_YEAR - LUNAR_YEAR;
+var DAY_MS     = 86400000;
+
+var KEY_REC = "amazigh_cal_records_v1";
+var KEY_SRC = "amazigh_cal_sources_v1";
+
+/* ---------- أدوات عامة ---------- */
+function $(id){ return document.getElementById(id); }
+
+function esc(v){
+  return String(v == null ? "" : v).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+
+function setMsg(id, msg, isOk){
+  var el = $(id);
+  el.textContent = msg || "";
+  el.className = isOk ? "ok" : "err";
+}
+
+/* تحويل YYYY-MM-DD إلى ميلي ثانية UTC، أو null إن كان غير صالح */
+function parseISO(s){
+  if (typeof s !== "string") return null;
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (!m) return null;
+  var y = +m[1], mo = +m[2], d = +m[3];
+  var t = Date.UTC(y, mo - 1, d);
+  var dt = new Date(t);
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+  return t;
+}
+
+function toISO(ms){
+  return new Date(ms).toISOString().slice(0, 10);
+}
+
+/* فرق صافٍ بالأيام: النهاية − البداية */
+function netDays(a, b){
+  return Math.round((b - a) / DAY_MS);
+}
+
+/* عدد الأيام شاملاً (+1) — نفس صيغة السجل */
+function inclusiveDays(a, b){
+  return netDays(a, b) + 1;
+}
+
+function load(key, fallback){
+  try {
+    var raw = localStorage.getItem(key);
+    if (raw === null) return fallback;
+    var v = JSON.parse(raw);
+    return v == null ? fallback : v;
+  } catch (e) {
+    return fallback;
+  }
+}
+
+function persist(key, value){
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch (e) {
+    setMsg("ioMsg", "تعذّر الحفظ المحلي في هذا المتصفح.", false);
+    return false;
+  }
+}
+
+function isRecord(r){
+  if (!r || typeof r !== "object") return false;
+  if (typeof r.name !== "string" || r.name.trim() === "") return false;
+  if (typeof r.chapter !== "string") return false;
+  var s = parseISO(r.start), e = parseISO(r.end);
+  return s !== null && e !== null && e >= s;
+}
+
+function isSource(x){
+  return x && typeof x === "object" &&
+         (x.type === "فصل" || x.type === "شهر") &&
+         typeof x.name === "string" && typeof x.source === "string";
+}
+
+/* ---------- الحالة ---------- */
+var records = load(KEY_REC, []);
+if (!Array.isArray(records)) records = [];
+records = records.filter(isRecord);
+
+var sources = load(KEY_SRC, []);
+if (!Array.isArray(sources)) sources = [];
+sources = sources.filter(isSource);
+
+/* ---------- القسم 1: المؤشرات ---------- */
+function renderKpis(){
+  $("kSolar").textContent = SOLAR_YEAR.toFixed(4);
+  $("kLunar").textContent = LUNAR_YEAR.toFixed(5);
+  $("kDiff").textContent  = DIFF.toFixed(5);
+  $("kSyn").textContent   = SYNODIC.toFixed(6);
+}
+
+/* ---------- القسم 2: السجل ---------- */
+function addRecord(){
+  var name    = $("rName").value.trim();
+  var chapter = $("rChapter").value.trim();
+  var s = parseISO($("rStart").value);
+  var e = parseISO($("rEnd").value);
+
+  if (name === "")   return setMsg("recErr", "أدخل اسم الفترة.", false);
+  if (s === null)    return setMsg("recErr", "تاريخ البداية غير صالح أو فارغ.", false);
+  if (e === null)    return setMsg("recErr", "تاريخ النهاية غير صالح أو فارغ.", false);
+  if (e < s)         return setMsg("recErr", "تاريخ النهاية يسبق تاريخ البداية.", false);
+
+  var rec = {
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+    name: name,
+    chapter: chapter,
+    start: toISO(s),
+    end: toISO(e)
+  };
+  records.push(rec);
+
+  if (!persist(KEY_REC, records)) { records.pop(); return; }
+
+  $("rName").value = "";
+  $("rStart").value = "";
+  $("rEnd").value = "";
+  setMsg("recErr", "", true);
+  renderRecords();
+}
+
+function deleteRecord(id){
+  var before = records.length;
+  var next = records.filter(function(r){ return r.id !== id; });
+  if (next.length === before) return;
+  records = next;
+  persist(KEY_REC, records);
+  renderRecords();
+}
+
+function renderRecords(){
+  var sorted = records.slice().sort(function(a, b){
+    return parseISO(a.start) - parseISO(b.start) || (a.name < b.name ? -1 : 1);
+  });
+
+  var html = "";
+  sorted.forEach(function(r){
+    var s = parseISO(r.start), e = parseISO(r.end);
+    html += "<tr>" +
+      "<td>" + esc(r.name) + "</td>" +
+      "<td>" + esc(r.chapter) + "</td>" +
+      "<td><span class=\"ltr\">" + esc(r.start) + "</span></td>" +
+      "<td><span class=\"ltr\">" + esc(r.end) + "</span></td>" +
+      "<td>" + esc(inclusiveDays(s, e)) + "</td>" +
+      "<td><button class=\"danger\" data-del=\"" + esc(r.id) + "\">حذف</button></td>" +
+      "</tr>";
+  });
+  $("recBody").innerHTML = html;
+  $("recEmpty").textContent = records.length === 0 ? "لا توجد فترات محفوظة بعد." : "";
+}
+
+$("recBody").addEventListener("click", function(ev){
+  var btn = ev.target.closest ? ev.target.closest("[data-del]") : null;
+  if (btn) deleteRecord(btn.getAttribute("data-del"));
+});
+
+/* ---------- تصدير CSV ---------- */
+function csvField(v){
+  var s = String(v == null ? "" : v);
+  return '"' + s.replace(/"/g, '""') + '"';
+}
+
+function exportCSV(){
+  var header = ["الاسم", "الفصل", "البداية", "النهاية", "الأيام (شامل +1)"];
+  var lines = [header.map(csvField).join(";")];
+  records.forEach(function(r){
+    var s = parseISO(r.start), e = parseISO(r.end);
+    lines.push([r.name, r.chapter, r.start, r.end, inclusiveDays(s, e)].map(csvField).join(";"));
+  });
+  var blob = new Blob(["﻿" + lines.join("\r\n")], {type: "text/csv;charset=utf-8"});
+  download(blob, "fatarat.csv");
+  setMsg("ioMsg", "تم تجهيز ملف CSV.", true);
+}
+
+/* ---------- تصدير / استيراد JSON ---------- */
+function exportJSON(){
+  var data = {
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    records: records,
+    sources: sources
+  };
+  var blob = new Blob([JSON.stringify(data, null, 2)], {type: "application/json;charset=utf-8"});
+  download(blob, "fatarat-backup.json");
+  setMsg("ioMsg", "تم تجهيز النسخة الاحتياطية.", true);
+}
+
+function download(blob, filename){
+  /* تطبيق أندرويد (WebView): يُرسل الملف إلى الجسر بترميز Base64 حتى لا يضيع BOM */
+  if (window.AndroidBridge && typeof window.AndroidBridge.saveFile === "function") {
+    var fr = new FileReader();
+    fr.onload = function(){
+      var s = String(fr.result);
+      try {
+        window.AndroidBridge.saveFile(filename, blob.type || "application/octet-stream", s.slice(s.indexOf(",") + 1));
+      } catch (e) {
+        setMsg("ioMsg", "تعذّر حفظ الملف.", false);
+      }
+    };
+    fr.onerror = function(){ setMsg("ioMsg", "تعذّرت قراءة الملف للحفظ.", false); };
+    fr.readAsDataURL(blob);
+    return;
+  }
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function(){
+    URL.revokeObjectURL(url);
+    a.remove();
+  }, 0);
+}
+
+function importJSON(file){
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(){
+    var data;
+    try { data = JSON.parse(String(reader.result)); }
+    catch (e) { return setMsg("ioMsg", "الملف ليس JSON صالحاً.", false); }
+
+    if (!data || typeof data !== "object" || !Array.isArray(data.records)) {
+      return setMsg("ioMsg", "بنية الملف غير مدعومة.", false);
+    }
+
+    var newRecs = data.records.filter(isRecord).map(function(r){
+      return {
+        id: (typeof r.id === "string" && r.id) ? r.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+        name: r.name.trim(),
+        chapter: r.chapter.trim(),
+        start: toISO(parseISO(r.start)),
+        end: toISO(parseISO(r.end))
+      };
+    });
+    var newSrc = Array.isArray(data.sources) ? data.sources.filter(isSource) : [];
+
+    if (!confirm("سيتم استبدال السجل الحالي (" + records.length + " فترة) بـ " + newRecs.length + " فترة من الملف. هل تريد المتابعة؟")) {
+      return;
+    }
+
+    records = newRecs;
+    sources = newSrc;
+    var ok1 = persist(KEY_REC, records);
+    var ok2 = persist(KEY_SRC, sources);
+    renderRecords();
+    renderSources();
+    if (ok1 && ok2) setMsg("ioMsg", "تم الاستيراد بنجاح.", true);
+  };
+  reader.onerror = function(){ setMsg("ioMsg", "تعذّرت قراءة الملف.", false); };
+  reader.readAsText(file, "utf-8");
+}
+
+function clearAll(){
+  if (!confirm("سيتم حذف كل الفترات المحفوظة. هل أنت متأكد؟")) return;
+  records = [];
+  persist(KEY_REC, records);
+  renderRecords();
+  setMsg("ioMsg", "تم حذف السجل.", true);
+}
+
+/* ---------- القسم 3: المصادر والقوائم ---------- */
+function renderSources(){
+  var html = "";
+  sources.forEach(function(s, i){
+    html += "<tr>" +
+      "<td><select data-i=\"" + i + "\" data-f=\"type\">" +
+        "<option value=\"فصل\"" + (s.type === "فصل" ? " selected" : "") + ">فصل</option>" +
+        "<option value=\"شهر\"" + (s.type === "شهر" ? " selected" : "") + ">شهر</option>" +
+      "</select></td>" +
+      "<td><input type=\"text\" data-i=\"" + i + "\" data-f=\"name\" value=\"" + esc(s.name) + "\" maxlength=\"80\"></td>" +
+      "<td><input type=\"text\" data-i=\"" + i + "\" data-f=\"source\" value=\"" + esc(s.source) + "\" maxlength=\"200\" placeholder=\"اسم المرجع أو الرابط\"></td>" +
+      "<td><button class=\"danger\" data-srcdel=\"" + i + "\">حذف</button></td>" +
+      "</tr>";
+  });
+  $("srcBody").innerHTML = html;
+  renderChapterList();
+}
+
+function renderChapterList(){
+  var html = "";
+  sources.forEach(function(s){
+    if (s.type === "فصل" && s.name.trim() !== "") {
+      html += "<option value=\"" + esc(s.name) + "\"></option>";
+    }
+  });
+  $("chapterList").innerHTML = html;
+}
+
+function addSource(){
+  sources.push({type: "فصل", name: "", source: ""});
+  persist(KEY_SRC, sources);
+  renderSources();
+}
+
+function deleteSource(i){
+  sources.splice(i, 1);
+  persist(KEY_SRC, sources);
+  renderSources();
+}
+
+$("srcBody").addEventListener("click", function(ev){
+  var btn = ev.target.closest ? ev.target.closest("[data-srcdel]") : null;
+  if (btn) deleteSource(+btn.getAttribute("data-srcdel"));
+});
+
+$("srcBody").addEventListener("input", function(ev){
+  var el = ev.target;
+  var i = el.getAttribute("data-i"), f = el.getAttribute("data-f");
+  if (i === null || f === null) return;
+  sources[+i][f] = el.value;
+  persist(KEY_SRC, sources);
+  renderChapterList();
+});
+
+$("srcBody").addEventListener("change", function(ev){
+  var el = ev.target;
+  if (el.tagName !== "SELECT") return;
+  sources[+el.getAttribute("data-i")].type = el.value;
+  persist(KEY_SRC, sources);
+  renderChapterList();
+});
+
+/* ---------- القسم 4: فرق بين تاريخين ---------- */
+function calcDiff(){
+  var a = parseISO($("dA").value), b = parseISO($("dB").value);
+  $("dtOut").style.display = "none";
+  if (a === null || b === null) return setMsg("dtErr", "أدخل التاريخين بشكل صحيح.", false);
+  setMsg("dtErr", "", true);
+
+  var net = netDays(a, b);
+  var inc = net + 1;
+  var sign = net < 0 ? "النهاية قبل البداية، والفرق الصافي سالب." : "";
+  $("dtOut").innerHTML =
+    "<p>الفرق الصافي (النهاية − البداية): <b class=\"ltr\">" + esc(net) + "</b> يوم</p>" +
+    "<p>الأيام شاملاً (+1)، بنفس صيغة السجل: <b class=\"ltr\">" + esc(inc) + "</b> يوم</p>" +
+    (sign ? "<p class=\"note\">" + esc(sign) + "</p>" : "");
+  $("dtOut").style.display = "block";
+}
+
+/* ---------- القسم 5: المقارنة السنوية ---------- */
+function calcCompare(){
+  var n = Number($("cYears").value);
+  $("cmpOut").style.display = "none";
+  if ($("cYears").value === "" || !isFinite(n) || n < 0 || Math.floor(n) !== n || n > 100000) {
+    return setMsg("cmpErr", "أدخل عدداً صحيحاً من السنوات بين 0 و 100000.", false);
+  }
+  setMsg("cmpErr", "", true);
+
+  var solarTotal = n * SOLAR_YEAR;
+  var lunarTotal = n * LUNAR_YEAR;
+  var cumDiff    = n * DIFF;
+  var fullSyn    = Math.floor(cumDiff / SYNODIC);
+  var yearsPerMonth = SYNODIC / DIFF;
+
+  var thresholds = "";
+  for (var k = 1; k <= 5; k++) {
+    thresholds += "<li class=\"ltr\">" + esc((k * yearsPerMonth).toFixed(4)) + " سنة</li>";
+  }
+
+  $("cmpOut").innerHTML =
+    "<p>أيام السنة الشمسية لـ " + esc(n) + " سنة: <b class=\"ltr\">" + esc(solarTotal.toFixed(4)) + "</b> يوم</p>" +
+    "<p>أيام 12 شهراً قمرياً لـ " + esc(n) + " سنة: <b class=\"ltr\">" + esc(lunarTotal.toFixed(4)) + "</b> يوم</p>" +
+    "<p>الفرق التراكمي: <b class=\"ltr\">" + esc(cumDiff.toFixed(4)) + "</b> يوم</p>" +
+    "<p>عدد الأشهر الاقترانية الكاملة المتراكمة من الفرق: <b class=\"ltr\">" + esc(fullSyn) + "</b></p>" +
+    "<p>عدد السنوات اللازمة لتراكم شهر كامل واحد (الشهر الاقتراني ÷ الفرق السنوي): <b class=\"ltr\">" + esc(yearsPerMonth.toFixed(4)) + "</b> سنة</p>" +
+    "<p class=\"note\">أول خمس نقاط لتراكم كل شهر (تقريبية، وتعتمد على الثوابت أعلاه):</p>" +
+    "<ul>" + thresholds + "</ul>" +
+    "<p class=\"note\">هذه الحسابات رياضية بحتة على الثوابت المعروضة، ولا تُعد تحويلاً لتواريخ الفصول أو الأشهر المحلية.</p>";
+  $("cmpOut").style.display = "block";
+}
+
+/* ---------- ربط الأحداث ---------- */
+$("btnAdd").addEventListener("click", addRecord);
+$("btnCsv").addEventListener("click", exportCSV);
+$("btnJson").addEventListener("click", exportJSON);
+$("btnClear").addEventListener("click", clearAll);
+$("fileJson").addEventListener("change", function(ev){
+  importJSON(ev.target.files && ev.target.files[0]);
+  ev.target.value = "";
+});
+$("btnAddSrc").addEventListener("click", addSource);
+$("btnDiff").addEventListener("click", calcDiff);
+$("btnCmp").addEventListener("click", calcCompare);
+
+/* ---------- بدء التشغيل ---------- */
+renderKpis();
+renderRecords();
+renderSources();
+
+})();
+</script>
+</body>
+</html>
